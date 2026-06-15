@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rana Matemática</title>
+
+<style>
+body {
+    margin: 0;
+    overflow-x: hidden;
+    font-family: Arial, sans-serif;
+    background: #164e63;
+}
+
+/* ESTANQUE */
+#pond {
+    position: fixed;
+    inset: 0;
+    background:
+    radial-gradient(circle at 10% 20%, #4ade80 0 30px, transparent 31px),
+    radial-gradient(circle at 80% 30%, #4ade80 0 40px, transparent 41px),
+    radial-gradient(circle at 40% 80%, #4ade80 0 45px, transparent 46px),
+    radial-gradient(circle at 70% 70%, #22c55e 0 35px, transparent 36px),
+    linear-gradient(180deg, #0f766e, #115e59, #134e4a);
+    overflow: hidden;
+    z-index: -2;
+}
+
+/* HOJAS */
+.leaf {
+    position: absolute;
+    font-size: 35px;
+    opacity: 0.6;
+    animation: float 6s infinite alternate;
+}
+
+@keyframes float {
+    from { transform: translateY(0px); }
+    to { transform: translateY(15px); }
+}
+
+/* ESCENARIO DE LA RANA Y LAS MOSCAS */
+#nature-container {
+    position: fixed;
+    right: 20px;
+    top: 20px;
+    width: 320px;
+    height: 140px;
+    z-index: 10;
+}
+
+/* SAPO DE PERFIL (Mirando hacia la derecha para atrapar moscas) */
+#frog-wrapper {
+    position: absolute;
+    bottom: 15px;
+    left: 20px;
+    width: 70px;
+    height: 55px;
+}
+
+.frog-body {
+    width: 65px;
+    height: 45px;
+    background: #22c55e;
+    border-radius: 50% 40% 40% 50%;
+    position: absolute;
+    bottom: 0;
+    border: 2px solid #15803d;
+    box-shadow: inset -5px -5px 0 #16a34a;
+}
+
+.frog-eye {
+    width: 14px;
+    height: 14px;
+    background: white;
+    border: 2px solid #15803d;
+    border-radius: 50%;
+    position: absolute;
+    top: -6px;
+    right: 8px;
+}
+
+.frog-eye::after {
+    content: '';
+    width: 6px;
+    height: 6px;
+    background: black;
+    border-radius: 50%;
+    position: absolute;
+    top: 3px;
+    right: 1px;
+}
+
+.frog-leg-back {
+    width: 25px;
+    height: 25px;
+    background: #16a34a;
+    border-radius: 50%;
+    position: absolute;
+    bottom: -2px;
+    left: -5px;
+    border: 2px solid #15803d;
+}
+
+.frog-leg-front {
+    width: 8px;
+    height: 18px;
+    background: #22c55e;
+    border-radius: 4px;
+    position: absolute;
+    bottom: -4px;
+    right: 10px;
+    border: 2px solid #15803d;
+}
+
+/* LENGUA DINÁMICA HACIA LA DERECHA */
+.frog-tongue {
+    position: absolute;
+    top: 15px;
+    right: 10px; 
+    width: 0px;
+    height: 6px;
+    background: #ff4757;
+    border-radius: 3px;
+    transition: width 0.15s ease-in-out, transform 0.15s ease-in-out;
+    transform-origin: left center;
+    z-index: 2;
+}
+
+/* ZONA DE MOSCAS (A la derecha de la rana) */
+.fly-zone {
+    position: absolute;
+    right: 15px;
+    top: 15px;
+    width: 120px;
+    height: 110px;
+}
+
+.fly {
+    position: absolute;
+    width: 35px;
+    height: 35px;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    display: inline-block;
+    cursor: default;
+}
+
+#fly1 { left: 10px; top: 15px; animation: flyAnimate1 2s infinite alternate ease-in-out; }
+#fly2 { left: 60px; top: 45px; animation: flyAnimate2 2.5s infinite alternate ease-in-out; }
+#fly3 { left: 30px; top: 75px; animation: flyAnimate3 1.8s infinite alternate ease-in-out; }
+
+@keyframes flyAnimate1 { 0% { transform: translate(0, 0); } 100% { transform: translate(8px, -10px); } }
+@keyframes flyAnimate2 { 0% { transform: translate(0, 0); } 100% { transform: translate(-10px, 8px); } }
+@keyframes flyAnimate3 { 0% { transform: translate(0, 0); } 100% { transform: translate(12px, 5px); } }
+
+/* CONSIGNA TEMPORAL */
+#temporary-instruction {
+    position: fixed;
+    top: 170px;
+    right: 20px;
+    width: 280px;
+    background: #fef08a;
+    color: #854d0e;
+    padding: 12px;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    font-size: 13px;
+    font-weight: bold;
+    z-index: 100;
+    transition: opacity 0.5s ease, transform 0.5s ease;
+    border: 2px solid #eab308;
+}
+
+.hidden-instruction {
+    opacity: 0;
+    transform: translateY(-20px);
+    pointer-events: none;
+}
+
+/* JUEGO */
+#game {
+    width: 90%;
+    max-width: 950px;
+    margin: auto;
+    margin-top: 15px;
+    margin-bottom: 30px;
+    background: rgba(255,255,255,0.92);
+    border-radius: 15px;
+    padding: 15px;
+    backdrop-filter: blur(4px);
+}
+
+h1 {
+    text-align: center;
+    color: #065f46;
+    font-size: 28px;
+    margin: 5px 0;
+}
+
+.line {
+    font-size: 22px;
+    margin: 10px 0;
+    padding: 8px;
+    border-radius: 12px;
+    background: #ecfeff;
+    line-height: 35px;
+    min-height: 40px;
+}
+
+.term {
+    display: inline-block;
+    margin: 1px;
+    padding: 2px 6px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.term:hover { background: #bfdbfe; }
+.selected { background: #fde68a !important; }
+.current { background: #fca5a5 !important; border-radius: 6px; padding: 1px 3px; }
+
+#message {
+    text-align: center;
+    margin-top: 10px;
+    min-height: 25px;
+    font-size: 18px;
+    font-weight: bold;
+    color: #166534;
+}
+
+#controls { text-align: center; margin-top: 15px; }
+input { width: 100px; height: 35px; font-size: 18px; text-align: center; border-radius: 8px; border: 2px solid #cbd5e1; }
+button { height: 35px; padding: 0 15px; border: none; border-radius: 8px; background: #2563eb; color: white; font-size: 15px; cursor: pointer; margin-left: 8px; }
+button:hover { background: #1d4ed8; }
+#instruction { background: #dcfce7; color: #166534; padding: 8px; border-radius: 10px; font-size: 16px; text-align: center; }
+
+@media(max-width:700px){
+    .line { font-size: 18px; line-height: 28px; }
+    input { width: 80px; font-size: 16px; }
+    button { width: 100%; margin-top: 8px; margin-left: 0; }
+    #nature-container { position: static; margin: 10px auto; }
+    #temporary-instruction { position: static; width: auto; margin: 10px auto; }
+}
+</style>
+</head>
+<body>
+
+<div id="pond">
+    <div class="leaf" style="top:12%;left:4%;">🍃</div>
+    <div class="leaf" style="top:25%;left:85%;">🌿</div>
+    <div class="leaf" style="top:75%;left:8%;">🍀</div>
+    <div class="leaf" style="top:85%;left:70%;">🌱</div>
+</div>
+
+<div id="nature-container">
+    <div id="frog-wrapper">
+        <div class="frog-body">
+            <div class="frog-eye"></div>
+            <div class="frog-leg-front"></div>
+            <div class="frog-leg-back"></div>
+            <div class="frog-tongue" id="tongue"></div>
+        </div>
+    </div>
+    <div class="fly-zone">
+        <svg class="fly" id="fly1" viewBox="0 0 64 64">
+            <ellipse cx="32" cy="38" rx="10" ry="14" fill="#4b5563"/>
+            <circle cx="28" cy="22" r="4" fill="#1f2937"/>
+            <circle cx="36" cy="22" r="4" fill="#1f2937"/>
+            <ellipse cx="16" cy="32" rx="12" ry="6" fill="#93c5fd" opacity="0.7" transform="rotate(-15 16 32)"/>
+            <ellipse cx="48" cy="32" rx="12" ry="6" fill="#93c5fd" opacity="0.7" transform="rotate(15 48 32)"/>
+        </svg>
+        
+        <svg class="fly" id="fly2" viewBox="0 0 64 64">
+            <ellipse cx="32" cy="38" rx="10" ry="14" fill="#4b5563"/>
+            <circle cx="28" cy="22" r="4" fill="#1f2937"/>
+            <circle cx="36" cy="22" r="4" fill="#1f2937"/>
+            <ellipse cx="16" cy="32" rx="12" ry="6" fill="#93c5fd" opacity="0.7" transform="rotate(-15 16 32)"/>
+            <ellipse cx="48" cy="32" rx="12" ry="6" fill="#93c5fd" opacity="0.7" transform="rotate(15 48 32)"/>
+        </svg>
+
+        <svg class="fly" id="fly3" viewBox="0 0 64 64">
+            <ellipse cx="32" cy="38" rx="10" ry="14" fill="#4b5563"/>
+            <circle cx="28" cy="22" r="4" fill="#1f2937"/>
+            <circle cx="36" cy="22" r="4" fill="#1f2937"/>
+            <ellipse cx="16" cy="32" rx="12" ry="6" fill="#93c5fd" opacity="0.7" transform="rotate(-15 16 32)"/>
+            <ellipse cx="48" cy="32" rx="12" ry="6" fill="#93c5fd" opacity="0.7" transform="rotate(15 48 32)"/>
+        </svg>
+    </div>
+</div>
+
+<div id="temporary-instruction">
+    💡 <b>Consigna del Juego:</b><br>
+    ¡Respeta las prioridades! Si hay algún término con paréntesis, debes seleccionarlo primero obligatoriamente. Resuelve cada término por completo antes de pasar a la fase final de sumas y restas.
+</div>
+
+<div id="game">
+    <h1>🐸 Rana Matemática 🐸</h1>
+    <div id="instruction">Selecciona el término por donde comenzar</div>
+    <div id="lines"></div>
+    <div id="controls">
+        <input type="number" id="answer" onkeydown="if(event.key==='Enter') checkAnswer()">
+        <button onclick="checkAnswer()">Aceptar</button>
+    </div>
+    <div id="message"></div>
+</div>
+
+<script>
+const exercises = [
+    "5+2×(5-3)^2÷4-√9", "8+(6÷3)×(7-5)^2", "12-3×(8-6)+√16", "(9-5)^2+6×2",
+    "15÷3+(4×(7-5))", "7+(8-2)^2÷6+√25", "18÷3+5×(9-7)^2", "25-4×(8-5)+√36",
+    "(12÷3)^2+7×2", "30÷5+(9-3)^2", "6×(8-6)+15÷3", "50-(6×4)+√49",
+    "(15-10)^2+12÷3", "7×(9-6)+4^2", "100÷5-(8-2)^2", "9+(16÷4)^2",
+    "(20-8)÷3+5×2", "4×(12-7)+√64", "18+(5×2)^2", "(14÷2)+6×(8-7)"
+];
+
+let currentExercise = 0;
+let expression = "";
+let historyLines = [];
+let currentTerm = "";
+let currentOperation = "";
+let currentResult = 0;
+let mode = "term"; 
+let errorsCount = 0;
+
+startGame();
+
+setTimeout(() => {
+    const tempBox = document.getElementById("temporary-instruction");
+    if(tempBox) tempBox.classList.add("hidden-instruction");
+}, 30000);
+
+function startGame(){
+    loadExercise();
+}
+
+function loadExercise(){
+    expression = exercises[currentExercise];
+    historyLines = [expression];
+    errorsCount = 0;
+    for(let i = 1; i <= 3; i++) {
+        let fly = document.getElementById(`fly${i}`);
+        if(fly) { fly.style.opacity = "1"; fly.style.transform = "scale(1)"; }
+    }
+    mode = "term";
+    render();
+    updateInstructionText();
+    document.getElementById("message").innerHTML = "";
+}
+
+function isExpressionSimplifiedToBasicTerms(expr) {
+    return !/[×÷\^√\(\)]/.test(expr);
+}
+
+function splitTerms(expr){
+    if (isExpressionSimplifiedToBasicTerms(expr)) {
+        let match = expr.match(/^-?\d+[\+\-]\d+/);
+        if (match) {
+            return [match[0], expr.substring(match[0].length)];
+        }
+    }
+
+    let terms = [];
+    let current = "";
+    let level = 0;
+    for(let i=0; i<expr.length; i++){
+        let c = expr[i];
+        if(c==="(") level++;
+        if(c===")") level--;
+        if((c==="+" || c==="-") && level===0){
+            if(current!==""){ terms.push(current); }
+            current = c;
+        } else {
+            current += c;
+        }
+    }
+    if(current!==""){ terms.push(current); }
+    return terms;
+}
+
+function render(){
+    const container = document.getElementById("lines");
+    container.innerHTML = "";
+    historyLines.forEach((line, index)=>{
+        let div = document.createElement("div");
+        div.className = "line";
+        if(index === historyLines.length - 1){
+            renderInteractive(div, line);
+        } else {
+            div.innerHTML = line;
+        }
+        container.appendChild(div);
+    });
+}
+
+function renderInteractive(div, line){
+    let terms = splitTerms(line);
+    
+    if (isExpressionSimplifiedToBasicTerms(line) && terms.length > 0) {
+        mode = "final_sum";
+        let opSpan = document.createElement("span");
+        opSpan.className = "term current"; 
+        opSpan.innerText = terms[0];
+        div.appendChild(opSpan);
+
+        if(terms[1]) {
+            let restSpan = document.createElement("span");
+            restSpan.innerText = terms[1];
+            div.appendChild(restSpan);
+        }
+        
+        setupFinalOperation(terms[0]);
+        return;
+    }
+
+    terms.forEach(term=>{
+        let span = document.createElement("span");
+        span.className = "term";
+        span.innerText = term;
+        span.onclick = () => {
+            if(mode === "term") {
+                selectTerm(term, terms);
+            }
+        };
+        div.appendChild(span);
+    });
+}
+
+function selectTerm(term, allTerms){
+    let expressionHasParenthesis = allTerms.some(t => t.includes("(") && t.includes(")"));
+
+    if (expressionHasParenthesis && (!term.includes("(") || !term.includes(")"))) {
+        showMessage("❌ Error de prioridad: ¡Mira bien, hay un término con paréntesis!");
+        triggerFrogAttack();
+        return;
+    }
+
+    let op = getNextOperation(term);
+    if(op === null) return; 
+
+    currentTerm = term;
+    currentOperation = op;
+    highlight(term);
+    prepare();
+}
+
+function setupFinalOperation(op) {
+    currentTerm = op;
+    currentOperation = op;
+    let expr = op.replace(/×/g,"*").replace(/÷/g,"/");
+    currentResult = eval(expr);
+    document.getElementById("instruction").innerHTML = "Fase Final: Resuelve la suma/resta: <b>" + currentOperation + "</b>";
+}
+
+function highlight(term){
+    document.querySelectorAll(".term").forEach(t=>{
+        if(t.innerText === term){
+            t.classList.add("selected");
+            let safeOp = currentOperation.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+            t.innerHTML = term.replace(new RegExp(safeOp), `<span class="current">${currentOperation}</span>`);
+        } else {
+            t.classList.remove("selected");
+        }
+    });
+}
+
+function prepare(){
+    mode = "answer";
+    let expr = currentOperation
+    .replace(/×/g,"*")
+    .replace(/÷/g,"/")
+    .replace(/\^2/g,"**2")
+    .replace(/√(\d+)/g,"Math.sqrt($1)");
+
+    currentResult = eval(expr);
+    document.getElementById("instruction").innerHTML = "Resuelve del término seleccionado: <b>" + currentOperation + "</b>";
+}
+
+function getNextOperation(term){
+    let matchParenthesis = term.match(/\([^\(\)]+\)/);
+    if (matchParenthesis) {
+        let inside = matchParenthesis[0].slice(1, -1); 
+        let op = searchHierarchy(inside);
+        if(op) return op;
+        return matchParenthesis[0];
+    }
+    return searchHierarchy(term);
+}
+
+function searchHierarchy(str) {
+    let power = str.match(/\d+\^2/);
+    if(power) return power[0];
+    
+    let sqrt = str.match(/√\d+/);
+    if(sqrt) return sqrt[0];
+
+    let multDiv = str.match(/\d+[×÷]\d+/);
+    if(multDiv) return multDiv[0];
+
+    let addSub = str.match(/\d+[\+\-]\d+/);
+    if(addSub) return addSub[0];
+
+    return null;
+}
+
+function checkAnswer(){
+    let valueStr = document.getElementById("answer").value.trim();
+    if(valueStr === "") return;
+    let value = Number(valueStr);
+
+    if(value !== currentResult){
+        showMessage("❌ Resultado Incorrecto");
+        triggerFrogAttack();
+        return;
+    }
+
+    if (mode === "final_sum") {
+        solveFinalStep(value);
+    } else {
+        solve(value);
+    }
+}
+
+/* ANIMACIÓN DEL DISPARO DE LA LENGUA HACIA LA DERECHA */
+function triggerFrogAttack() {
+    errorsCount++;
+    const container = document.getElementById("nature-container");
+    const tongue = document.getElementById("tongue");
+    const targetFly = document.getElementById(`fly${errorsCount}`);
+
+    if (!targetFly || !tongue) return;
+
+    // Obtener las coordenadas geométricas en pantalla
+    const flyRect = targetFly.getBoundingClientRect();
+    const tongueRect = tongue.getBoundingClientRect();
+
+    // Centro del insecto objetivo
+    const flyX = flyRect.left + flyRect.width / 2;
+    const flyY = flyRect.top + flyRect.height / 2;
+
+    // Punto de partida exacto (Boca de la rana)
+    const tongueX = tongueRect.left;
+    const tongueY = tongueRect.top + tongueRect.height / 2;
+
+    const deltaX = flyX - tongueX;
+    const deltaY = flyY - tongueY;
+
+    // Distancia real (Teorema de Pitágoras)
+    const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+
+    // Ángulo real (Arcotangente)
+    const angle = Math.atan2(deltaY, deltaX) * (180 / Math.PI);
+
+    // Estirar y rotar la lengua fluidamente hacia la derecha
+    container.classList.add("tongue-attack");
+    tongue.style.width = `${distance}px`;
+    tongue.style.transform = `rotate(${angle}deg)`;
+
+    // Desaparición del insecto a mitad de animación
+    setTimeout(() => {
+        targetFly.style.opacity = "0";
+        targetFly.style.transform = "scale(0) translateY(30px)";
+    }, 150);
+
+    // Retraer lengua
+    setTimeout(() => {
+        tongue.style.width = "0px";
+        tongue.style.transform = "rotate(0deg)";
+        container.classList.remove("tongue-attack");
+    }, 300);
+
+    // Reiniciar los insectos si se acaban los 3 fallos
+    if(errorsCount >= 3) {
+        setTimeout(() => {
+            errorsCount = 0;
+            for(let i=1; i<=3; i++) {
+                let f = document.getElementById(`fly${i}`);
+                if(f) { f.style.opacity = "1"; f.style.transform = "scale(1)"; }
+            }
+        }, 1500);
+    }
+}
+
+function solve(value){
+    let updatedTerm = currentTerm.replace(currentOperation, value);
+    updatedTerm = updatedTerm.replace(/\((-?\d+)\)/g, "$1");
+
+    expression = expression.replace(currentTerm, updatedTerm);
+    historyLines.push(expression);
+    render();
+    
+    document.getElementById("answer").value = "";
+
+    let next = getNextOperation(updatedTerm);
+    let isTermFinished = /^-?\d+$/.test(updatedTerm);
+
+    if(next !== null && !isTermFinished){
+        currentTerm = updatedTerm;
+        currentOperation = next;
+        highlight(updatedTerm);
+        prepare();
+        showMessage("✅ ¡Bien! Continúa resolviendo este término");
+    } else {
+        mode = "term";
+        updateInstructionText();
+        showMessage("✅ ¡Término completamente simplificado!");
+        checkFinished();
+    }
+}
+
+function solveFinalStep(value) {
+    expression = expression.replace(currentTerm, value);
+    historyLines.push(expression);
+    render();
+
+    document.getElementById("answer").value = "";
+    checkFinished();
+}
+
+function updateInstructionText() {
+    if (isExpressionSimplifiedToBasicTerms(expression)) {
+        document.getElementById("instruction").innerHTML = "Resuelve las sumas y restas de izquierda a derecha";
+    } else {
+        document.getElementById("instruction").innerHTML = "Selecciona el término por donde comenzar";
+    }
+}
+
+function checkFinished(){
+    if(/^-?\d+$/.test(expression)){
+        showMessage("🎉 ¡Ejercicio terminado con éxito!");
+        currentExercise++;
+        if(currentExercise >= exercises.length){
+            currentExercise = 0;
+        }
+        setTimeout(()=>{
+            loadExercise();
+        },2000);
+    } else {
+        updateInstructionText();
+    }
+}
+
+function showMessage(text){
+    document.getElementById("message").innerHTML = text;
+}
+</script>
+</body>
+</html>
